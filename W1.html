@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W1</title>
+<!-- 요즘 스타일 폰트 (Pretendard). 인터넷 될 때 한 번 열어두면 브라우저에 저장돼요. 안 되면 기본 폰트로 나와요 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg:#07090d; --panel:#11161f; --line:#232c3a; --ink:#f4f6fa; --quiet:#8d99ab;
+    --accent:#ff3b30; --accent2:#ffd400; --good:#35e08a; --bad:#ff5a5a;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    overflow:hidden; letter-spacing:-0.01em; -webkit-font-smoothing:antialiased; }
+  button, input, select { font-family:inherit; letter-spacing:inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ===== 위쪽 설정 바 ===== */
+  #bar { position:fixed; top:10px; left:12px; right:12px; z-index:20; display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+    padding:8px 10px 8px 16px; background:rgba(14,18,26,.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.08); border-radius:16px; transition:transform .25s, opacity .25s; }
+  #bar.hide { transform:translateY(calc(-100% - 20px)); opacity:0; }
+  #bar .sep { width:1px; height:22px; background:rgba(255,255,255,.1); margin:0 4px; }
+  #bar .grow { flex:1; }
+  #bar .brand { margin-right:6px; }
+  .brand { font-weight:900; font-size:22px; letter-spacing:1px; font-style:italic; }
+  .brand b { color:var(--accent); }
+  .chip { font-size:13px; color:var(--quiet); display:flex; align-items:center; gap:6px; }
+  .dotS { width:9px; height:9px; border-radius:50%; background:var(--bad); }
+  .dotS.on { background:var(--good); }
+  button { font:inherit; font-size:14px; font-weight:700; padding:8px 14px; border:0; border-radius:10px;
+    background:rgba(255,255,255,.08); color:var(--ink); cursor:pointer; transition:background .15s; }
+  button:hover { background:rgba(255,255,255,.14); }
+  button.ghost { background:transparent; color:#c4ccd8; font-weight:600; padding:8px 10px; }
+  button.ghost:hover { background:rgba(255,255,255,.08); color:var(--ink); }
+  button.ghost.on { color:var(--accent2); }
+  button.main { background:var(--accent); }
+  button.warn { background:var(--accent2); color:#111; }
+  input[type=text] { font:inherit; font-size:14px; padding:7px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.08);
+    background:rgba(0,0,0,.3); color:var(--ink); width:120px; }
+  input[type=range] { width:110px; }
+  select { font:inherit; font-size:14px; padding:6px; border-radius:8px; background:#0b0f16; color:var(--ink); border:1px solid var(--line); }
+  #showBar { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:30; padding:5px 14px; font-size:12px; font-weight:600;
+    background:rgba(14,18,26,.55); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.08); border-radius:999px; color:#c4ccd8; opacity:.6; display:none; }
+  #showBar:hover { opacity:1; }
+
+  /* ===== 화면 (카메라 + HUD) ===== */
+  #stage { position:fixed; inset:0; background:#000; }
+  #cam { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none; }
+  #noCam { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; color:var(--quiet); text-align:center; padding:20px;
+    background: radial-gradient(ellipse at center, #1a2230 0%, #07090d 70%); }
+  #noCam .big { font-size:64px; font-weight:900; font-style:italic; color:var(--ink); letter-spacing:2px; }
+  #noCam .big b { color:var(--accent); }
+
+  /* HUD 공통 */
+  .hud { position:absolute; z-index:5; text-shadow:0 2px 6px rgba(0,0,0,.8); pointer-events:none; }
+  .box { background:linear-gradient(135deg, rgba(0,0,0,.65), rgba(0,0,0,.35)); border-left:5px solid var(--accent);
+    padding:8px 16px 10px; border-radius:4px; transform:skewX(-8deg); }
+  .box > * { transform:skewX(8deg); }
+  .lbl { font-size:13px; font-weight:800; color:var(--accent2); letter-spacing:2px; }
+
+  :root { --top:16px; }
+  #lapHud { top:var(--top); left:24px; transition:top .25s; }
+  #lapHud .v { font-size:54px; font-weight:900; font-style:italic; line-height:1; }
+  #lapHud .v small { font-size:28px; color:var(--quiet); }
+
+  #timeHud { top:var(--top); right:24px; text-align:right; transition:top .25s; }
+  #timeHud .v { font-size:46px; font-weight:900; font-style:italic; line-height:1; }
+  #timeHud .sub { font-size:14px; color:var(--quiet); margin-top:4px; }
+  #timeHud .box { border-left:none; border-right:5px solid var(--accent); }
+
+  #lapList { top:calc(var(--top) + 118px); right:24px; text-align:right; font-size:15px; color:var(--ink); line-height:1.6; }
+
+  #speedHud { right:24px; bottom:24px; width:190px; height:190px; }
+  #speedHud svg { width:100%; height:100%; }
+  #speedNum { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #speedNum .v { font-size:52px; font-weight:900; font-style:italic; line-height:1; }
+  #speedNum .u { font-size:12px; color:var(--quiet); letter-spacing:2px; }
+
+  #statusHud { left:24px; bottom:24px; font-size:14px; line-height:1.8; }
+  #statusHud span { display:inline-flex; align-items:center; gap:6px; margin-right:12px; }
+
+  /* 가운데 큰 글씨 */
+  #center { position:absolute; inset:0; z-index:8; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    pointer-events:none; text-align:center; }
+  #bigText { font-size:min(26vw, 220px); font-weight:900; font-style:italic; line-height:1; letter-spacing:2px;
+    text-shadow:0 6px 30px rgba(0,0,0,.9); opacity:0; }
+  #bigText.pop { animation:pop .8s ease-out forwards; }
+  #bigText.stay { opacity:1; }
+  @keyframes pop { 0%{transform:scale(1.8); opacity:0} 25%{transform:scale(1); opacity:1} 80%{opacity:1} 100%{transform:scale(.9); opacity:0} }
+  #subText { font-size:22px; font-weight:800; margin-top:14px; text-shadow:0 2px 8px rgba(0,0,0,.9); }
+  .red { color:var(--accent); } .yellow { color:var(--accent2); } .green { color:var(--good); }
+
+  /* 결과 화면 */
+  #result { position:absolute; inset:0; z-index:9; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.7); }
+  #result .card { background:var(--panel); border:1px solid var(--line); border-top:6px solid var(--accent);
+    border-radius:10px; padding:22px 30px; width:min(440px, 92vw); max-height:92vh; overflow:auto; text-align:center; }
+  #result h2 { margin:0 0 6px; font-size:40px; font-style:italic; font-weight:900; }
+  #resTime { font-size:56px; font-weight:900; font-style:italic; color:var(--accent2); }
+  #resBest { color:var(--quiet); margin-top:6px; font-size:16px; }
+  #resNew { display:none; margin:10px auto 0; width:max-content; padding:6px 16px; border-radius:999px;
+    font-size:15px; font-weight:800; letter-spacing:.18em; color:#111;
+    background:linear-gradient(90deg, #ffd400, #ff8a00, #ffd400); background-size:200% 100%;
+    box-shadow:0 0 22px rgba(255,180,0,.55); animation:shine 1.6s linear infinite; }
+  @keyframes shine { from { background-position:0% 0 } to { background-position:200% 0 } }
+  #resLaps { margin-top:12px; color:var(--ink); font-size:15px; line-height:1.7; }
+  #result .hint { margin-top:16px; color:var(--quiet); font-size:14px; }
+
+  /* 이름 입력 + 랭킹 */
+  #rankLine { margin-top:6px; font-size:18px; font-weight:800; }
+  #nameBox { margin-top:14px; display:none; }
+  #nameBox input { font:inherit; font-size:22px; font-weight:800; text-align:center; width:220px; padding:8px 10px;
+    border-radius:8px; border:2px solid var(--accent2); background:#0b0f16; color:var(--ink); }
+  #nameBox .h { font-size:13px; color:var(--quiet); margin-bottom:6px; }
+  .board { margin-top:14px; width:100%; border-collapse:collapse; font-size:15px; }
+  .board td { padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  .board td.r { width:34px; color:var(--quiet); font-weight:800; font-style:italic; }
+  .board td.t { text-align:right; font-weight:800; }
+  .board td.d { text-align:right; color:var(--quiet); font-size:12px; width:60px; }
+  .board tr.me td { background:rgba(255,212,0,.15); color:var(--accent2); }
+  .board tr.top1 td.r { color:#ffd400; } .board tr.top2 td.r { color:#c9d1dc; } .board tr.top3 td.r { color:#d08b4d; }
+  .boardTitle { margin-top:16px; font-size:13px; font-weight:800; color:var(--accent2); letter-spacing:.04em; text-align:left; }
+  #rank { position:absolute; inset:0; z-index:10; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.75); }
+  #rank .card { background:var(--panel); border:1px solid var(--line); border-top:6px solid var(--accent2);
+    border-radius:10px; padding:22px 28px; width:min(520px, 92vw); max-height:86vh; overflow:auto; }
+  #rank h2 { margin:0; font-size:30px; font-style:italic; font-weight:900; }
+  #rank .row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:6px; }
+  #rank .card { display:flex; flex-direction:column; }
+  /* 위쪽 메뉴에 가리지 않게 창들을 메뉴 아래 공간에 맞추기 */
+  #rank, #keysWin, #result { padding-top:var(--top); box-sizing:border-box; }
+  /* 확인 창 (사이트 안에서 뜨는 창) */
+  #ask { position:absolute; inset:0; z-index:40; display:none; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.55); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+  #ask.on { display:flex; animation:askBg .15s ease-out; }
+  #ask .askBox { width:min(360px, calc(100% - 32px)); background:#161c27; border:1px solid rgba(255,255,255,.08);
+    border-radius:18px; padding:24px 22px 18px; box-shadow:0 20px 60px rgba(0,0,0,.5); animation:askPop .18s ease-out; }
+  #ask .t { font-size:18px; font-weight:800; }
+  #ask .m { margin-top:8px; font-size:14px; line-height:1.55; color:#aeb7c4; white-space:pre-line; }
+  #ask .btns { display:flex; gap:8px; margin-top:22px; }
+  #ask .btns button { flex:1; padding:12px; font-size:15px; border-radius:12px; }
+  #ask button.danger { background:#e5484d; color:#fff; }
+  #ask button.danger:hover { background:#ef5f63; }
+  @keyframes askPop { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes askBg { from { opacity:0; } to { opacity:1; } }
+  .rankScroll { margin-top:10px; max-height:calc(100vh - var(--top) - 190px); overflow-y:auto; border-top:1px solid var(--line); }
+  .rankScroll .board { margin-top:0; }
+  .board td.a { width:92px; text-align:right; white-space:nowrap; }
+  .board td.a button { padding:3px 8px; font-size:12px; margin-left:4px; }
+  .board td.a button.del { background:#4a1f24; color:#ffb3b3; }
+  .board input.editName { font:inherit; font-size:15px; width:100%; padding:3px 6px; border-radius:6px;
+    border:1px solid var(--accent2); background:#0b0f16; color:var(--ink); }
+  .rankCount { font-size:13px; color:var(--quiet); }
+
+  /* 부스터 게이지 */
+  #boostHud { top:var(--top); left:158px; width:150px; transition:top .25s; }
+  #boostHud .lbl { text-align:left; }
+  #boostTrack { height:12px; background:rgba(255,255,255,.15); border-radius:6px; overflow:hidden; margin-top:4px; transform:skewX(-12deg); }
+  #boostFill { height:100%; width:0%; background:linear-gradient(90deg, #ff8a00, #ffd400); transition:width .05s linear; }
+  #boostHud.drift #boostFill { background:linear-gradient(90deg, #4fc3ff, #b8f0ff); }
+  #boostHud .slots { display:flex; align-items:center; gap:8px; margin-top:4px; }
+  .slot { width:64px; height:64px; border-radius:10px; border:3px solid rgba(255,255,255,.35); background:rgba(0,0,0,.55);
+    display:flex; align-items:center; justify-content:center; font-style:normal; font-size:34px; filter:grayscale(1); opacity:.35;
+    transform:skewX(-8deg); }
+  .slot.full { border-color:var(--accent2); filter:none; opacity:1; }
+  .slot .bicon { width:46px; height:46px; transform:skewX(8deg); }
+  .gicon .bicon { width:20px; height:20px; vertical-align:-4px; }
+  .slot.new { animation:getItem .6s ease-out; }
+  @keyframes getItem { 0%{transform:skewX(-8deg) scale(1.6)} 60%{transform:skewX(-8deg) scale(.9)} 100%{transform:skewX(-8deg) scale(1)} }
+  #boostHud.empty .slots { animation:shake .12s 3; }
+  #boostMsg { margin-top:6px; font-size:13px; font-weight:800; color:#ff8a8a; min-height:18px; }
+  #boostHud.on #boostFill { background:linear-gradient(90deg, #ff3b30, #ffd400, #fff); }
+  /* 부스터 연출: 화면이 살짝 당겨지고 가장자리에 속도선 */
+  #cam { transition: transform .25s, filter .25s; transform: var(--flip, none); }
+  #stage.boosting #cam { transform: var(--flip, none) scale(1.08); filter: saturate(1.4) contrast(1.1); }
+  #speedLines { position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity .2s;
+    background:
+      radial-gradient(ellipse at center, transparent 45%, rgba(255,140,0,.35) 100%),
+      repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.0) 0deg 6deg, rgba(255,255,255,.18) 6deg 7deg);
+    -webkit-mask: radial-gradient(ellipse at center, transparent 40%, #000 75%); mask: radial-gradient(ellipse at center, transparent 40%, #000 75%); }
+  #stage.boosting #speedLines { opacity:1; animation: lines .25s linear infinite; }
+  @keyframes lines { from { transform: scale(1) } to { transform: scale(1.06) } }
+  #driftText { position:absolute; left:50%; bottom:70px; transform:translateX(-50%) skewX(-10deg); font-size:40px; font-weight:900;
+    font-style:italic; color:#7ad8ff; opacity:0; transition:opacity .1s; letter-spacing:2px; }
+  #driftText.on { opacity:1; }
+  #boostText { position:absolute; left:160px; top:calc(var(--top) + 128px); font-size:34px; font-weight:900; font-style:italic; color:var(--accent2); opacity:0; transition:opacity .1s; }
+  #boostText.on { opacity:1; animation:shake .15s infinite; }
+  @keyframes shake { 0%{transform:translateX(0)} 50%{transform:translateX(3px)} 100%{transform:translateX(0)} }
+  /* 버튼 설정 창 */
+  #keysWin { position:absolute; inset:0; z-index:11; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.75); }
+  #keysWin .card { background:var(--panel); border:1px solid var(--line); border-top:6px solid var(--accent);
+    border-radius:10px; padding:22px 26px; width:min(520px, 92vw); }
+  #keysWin h2 { margin:0 0 4px; font-size:26px; font-style:italic; font-weight:900; }
+  .krow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .krow .n { font-weight:800; }
+  .krow .d { font-size:12px; color:var(--quiet); }
+  .krow .b { min-width:90px; text-align:center; font-weight:800; color:var(--accent2); }
+  .krow button { white-space:nowrap; }
+  .krow > div:first-child { flex:1; min-width:0; }
+  .krow.wait .b { color:var(--good); }
+
+  /* 조작법 안내 (연습·출발 전에만 보임) */
+  #guide { position:absolute; left:24px; top:50%; transform:translateY(-50%); z-index:5; pointer-events:none;
+    background:rgba(0,0,0,.6); border-left:5px solid #7ad8ff; border-radius:6px; padding:12px 16px; min-width:230px;
+    transition:opacity .3s; }
+  #guide.hide { opacity:0; }
+  #guide .gt { font-size:13px; font-weight:800; color:#7ad8ff; letter-spacing:2px; margin-bottom:6px; }
+  #guide .gr { display:flex; align-items:center; gap:10px; font-size:16px; margin:5px 0; }
+  #guide kbd { min-width:58px; text-align:center; font:inherit; font-size:14px; font-weight:900; padding:3px 8px;
+    border-radius:6px; background:#263042; border:1px solid #3a4760; color:var(--ink); }
+  #guide .hl { color:var(--accent2); font-weight:800; }
+  #guide .tip { margin-top:8px; font-size:13px; color:#cfd6e2; }
+
+  #log { position:absolute; left:24px; top:calc(var(--top) + 110px); z-index:6; font-size:12px; color:#cfd6e2; max-width:360px;
+    white-space:pre-wrap; text-shadow:0 1px 3px #000; pointer-events:none; opacity:.85; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <img id="cam" alt="">
+  <div id="speedLines"></div>
+  <div id="noCam">
+    <div class="big"><b>W</b>1</div>
+    <div>카메라 주소를 확인하고 <b>카메라 켜기</b>를 눌러주세요</div>
+    <div style="font-size:13px">노트북 와이파이가 카메라(FPV-CAM-1)에 연결돼 있어야 해요</div>
+  </div>
+
+  <div class="hud" id="lapHud"><div class="box"><div class="lbl">LAP</div><div class="v num"><span id="lapNow">0</span><small>/<span id="lapMax">2</span></small></div></div></div>
+  <div class="hud" id="timeHud"><div class="box"><div class="lbl">TIME</div><div class="v num" id="timeNow">00:00.00</div><div class="sub num">BEST <span id="bestTop">--:--.--</span></div></div></div>
+  <div class="hud num" id="lapList"></div>
+
+  <div class="hud" id="speedHud">
+    <svg viewBox="0 0 200 200">
+      <path d="M 35 160 A 80 80 0 1 1 165 160" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="14" stroke-linecap="round"/>
+      <path id="speedArc" d="M 35 160 A 80 80 0 1 1 165 160" fill="none" stroke="#ff3b30" stroke-width="14" stroke-linecap="round"
+            pathLength="100" stroke-dasharray="0 100"/>
+    </svg>
+    <div id="speedNum"><div class="v num" id="speedVal">0</div><div class="u">SPEED %</div></div>
+  </div>
+
+  <div class="hud" id="boostHud">
+    <div class="lbl">BOOST</div>
+    <div class="slots"><i class="slot" id="slot0"><svg class="bicon" viewBox="12 10 76 80" aria-hidden="true"><g transform="rotate(35 50 50)"><path d="M38 72 Q50 100 62 72 Z" fill="#FF8A00"/><path d="M43 72 Q50 89 57 72 Z" fill="#FFD400"/><rect x="40" y="66" width="20" height="7" rx="1.5" fill="#C9D1DC"/><rect x="34" y="24" width="32" height="44" rx="10" fill="#E8352B"/><rect x="34" y="40" width="32" height="7" fill="#FFFFFF"/><rect x="41" y="15" width="18" height="11" rx="2.5" fill="#C9D1DC"/></g></svg></i><i class="slot" id="slot1"><svg class="bicon" viewBox="12 10 76 80" aria-hidden="true"><g transform="rotate(35 50 50)"><path d="M38 72 Q50 100 62 72 Z" fill="#FF8A00"/><path d="M43 72 Q50 89 57 72 Z" fill="#FFD400"/><rect x="40" y="66" width="20" height="7" rx="1.5" fill="#C9D1DC"/><rect x="34" y="24" width="32" height="44" rx="10" fill="#E8352B"/><rect x="34" y="40" width="32" height="7" fill="#FFFFFF"/><rect x="41" y="15" width="18" height="11" rx="2.5" fill="#C9D1DC"/></g></svg></i></div>
+    <div id="boostTrack"><div id="boostFill"></div></div>
+    <div id="boostMsg"></div>
+  </div>
+  <div class="hud" id="boostText">BOOST!</div>
+  <div class="hud" id="driftText">DRIFT</div>
+
+  <div id="keysWin"><div class="card">
+    <h2>🎮 버튼 설정</h2>
+    <div class="chip">[지정]을 누르고 → 조이스틱에서 쓰고 싶은 버튼을 누르세요</div>
+    <div id="keyRows"></div>
+    <div class="krow" style="border:0;margin-top:6px">
+      <button id="keysReset">처음 설정으로</button>
+      <button id="keysClose" class="main">닫기</button>
+    </div>
+  </div></div>
+
+  <div class="hud" id="statusHud">
+    <span><i class="dotS" id="dCar"></i>차</span>
+    <span><i class="dotS" id="dCam"></i>카메라</span>
+    <span><i class="dotS" id="dPad"></i>조이스틱</span>
+  </div>
+
+  <div id="guide">
+    <div class="gt">HOW TO PLAY</div>
+    <div class="gr"><kbd>레버</kbd> 운전</div>
+    <div class="gr"><kbd id="gDrift">← → + D</kbd> <span class="hl">드리프트</span> → 부스터 충전</div>
+    <div class="gr"><kbd id="gBoost">Shift</kbd> <span class="gicon"><svg class="bicon" viewBox="12 10 76 80" aria-hidden="true"><g transform="rotate(35 50 50)"><path d="M38 72 Q50 100 62 72 Z" fill="#FF8A00"/><path d="M43 72 Q50 89 57 72 Z" fill="#FFD400"/><rect x="40" y="66" width="20" height="7" rx="1.5" fill="#C9D1DC"/><rect x="34" y="24" width="32" height="44" rx="10" fill="#E8352B"/><rect x="34" y="40" width="32" height="7" fill="#FFFFFF"/><rect x="41" y="15" width="18" height="11" rx="2.5" fill="#C9D1DC"/></g></svg></span> 부스터 사용</div>
+    <div class="tip">제한 시간 <span class="hl">2분</span> · 넘으면 GAME OVER</div>
+  </div>
+
+  <div id="center"><div id="bigText"></div><div id="subText"></div></div>
+
+  <div id="result"><div class="card">
+    <h2 id="resTitle">FINISH</h2>
+    <div id="resTime" class="num">00:00.00</div>
+    <div id="resNew">NEW RECORD</div>
+    <div id="rankLine"></div>
+    <div id="resBest" class="num"></div>
+    <div id="resLaps" class="num"></div>
+    <div id="nameBox">
+      <input id="nameIn" type="text" maxlength="14" placeholder="학번 + 이름" autocomplete="off">
+    </div>
+    <div class="boardTitle" id="resBoardTitle">역대 기록 TOP 10</div>
+    <table class="board num" id="resBoard"></table>
+    <div class="hint" id="resHint">Enter = 다시 하기</div>
+  </div></div>
+
+  <div id="ask"><div class="askBox">
+    <div class="t" id="askTitle"></div>
+    <div class="m" id="askMsg"></div>
+    <div class="btns"><button id="askNo">취소</button><button id="askYes" class="danger">삭제</button></div>
+  </div></div>
+  <div id="rank"><div class="card">
+    <div class="row"><h2>W1 랭킹</h2><span class="chip" id="rankLaps"></span></div>
+    <div class="rankScroll"><table class="board num" id="rankBoard"></table></div>
+    <div class="row" style="margin-top:14px">
+      <button id="clearBtn">전체 초기화</button>
+      <button id="rankClose" class="main">닫기</button>
+    </div>
+  </div></div>
+
+  <div id="log"></div>
+</div>
+
+<div id="bar">
+  <div class="brand"><b>W</b>1</div>
+  <span class="chip"><i class="dotS" id="dPad2"></i><span id="padStatus">조이스틱: 버튼을 눌러주세요</span></span>
+  <button class="main" id="connectBtn">차 연결</button>
+  <span class="sep"></span>
+  <input id="camIp" placeholder="카메라 IP" type="text" value="192.168.4.1">
+  <button id="camBtn">카메라 켜기</button>
+  <button id="flipBtn" class="ghost">화면: 기본</button>
+  <input id="maxSpeed" type="hidden" value="100">
+  <input id="lapSel" type="hidden" value="1">
+  <span class="sep"></span>
+  <button id="readyBtn" class="warn">레이스 준비</button>
+  <span class="grow"></span>
+  <button id="rankBtn" class="ghost">랭킹</button>
+  <button id="keysBtn" class="ghost">버튼 설정</button>
+  <button id="fullBtn" class="ghost">전체화면</button>
+  <button id="logBtn" class="ghost">로그</button>
+  <button id="hideBtn" class="ghost">숨기기</button>
+</div>
+<button id="showBar">메뉴</button>
+
+<script>
+// ================== 기본 ==================
+const $ = id => document.getElementById(id);
+const UART_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const UART_RX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // 노트북 → 차
+const UART_TX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // 차 → 노트북 (나중에 결승선 센서용)
+const DEAD = 0.12, SEND_MS = 50;
+// ===== 속도 조절 설정 (숫자만 바꿔서 손맛 조절) =====
+const CURVE = 1.8;     // 조이스틱 곡선: 1 = 민 만큼 그대로, 숫자가 클수록 살짝 밀 때 더 천천히 (세밀한 조종)
+const MIN_MOVE = 0.18; // 모터가 실제로 움직이기 시작하는 최소 힘 (너무 약하면 바퀴가 안 돌아서)
+const KEY_RAMP = 0.9;  // 방향키형 조이스틱: 0 → 최고 속도까지 걸리는 시간(초). 오래 누를수록 빨라짐
+const TURN_GAIN = 0.8; // 회전 세기
+const NORMAL_CAP = 0.5;  // 부스터 안 쓸 때 최고 속도 (최고 속도의 50%) → 부스터 쓰면 2배
+const SLOW_CAP = 0.45;   // '천천히' 버튼 누를 때
+const DRIFT_SPEED = 0.7;  // 드리프트하면 속도가 깎임 (지금 속도의 70%로). 낮출수록 드리프트 손해가 커짐
+const DIAG_INNER = 0.25;  // 대각선일 때 안쪽 바퀴 (0 = 멈춤, 1 = 직진). 낮출수록 더 많이 꺾임
+const PIVOT = 0.35;       // 레버를 옆으로만 밀 때 제자리 회전 속도 (너무 빙글 돌지 않게 천천히)
+const DRIFT_INNER = -0.25; // 드리프트할 때 안쪽 바퀴: 0 = 멈춤, 음수 = 살짝 뒤로 (더 급하게 휙 돎)
+// ===== 부스터 (카트 방식) =====
+// 게이지가 꽉 차면 부스터 1개 획득 → 부스터 버튼 한 번 누르면 BOOST_TIME 초 동안 최고 속도
+const FILL_NORMAL = 0.03; // 그냥 달릴 때 1초에 3%씩 참 (약 33초)
+const FILL_DRIFT = 0.45;  // 드리프트할 때 1초에 45%씩 참 (약 2초 드리프트면 1개)
+const BOOST_TIME = 2.0;   // 부스터 1개 쓰면 2초
+const MAX_BOOSTS = 2;     // 부스터 최대 2개까지 모아둘 수 있음
+
+let rxChar = null, busy = false, lastSent = '';
+let showLog = false;
+
+function log(msg) {
+  const el = $('log');
+  el.textContent = (new Date().toLocaleTimeString() + '  ' + msg + '\n' + el.textContent).slice(0, 1200);
+}
+$('logBtn').onclick = () => { showLog = !showLog; $('logBtn').classList.toggle('on', showLog); $('log').style.display = (showLog && state !== 'RACE' && state !== 'COUNTDOWN') ? 'block' : 'none'; };
+$('log').style.display = 'none';
+
+function fmt(ms) {
+  if (ms == null) return '--:--.--';
+  const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, c = Math.floor(ms / 10) % 100;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(c).padStart(2, '0');
+}
+
+// ================== 효과음 (파일 없이 만든 소리) ==================
+let ac = null;
+function audio() { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
+function beep(freq, dur, type = 'square', vol = 0.15, delay = 0) {
+  if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const sfx = {
+  count: () => beep(660, 0.18),
+  go: () => { beep(1320, 0.5, 'square', 0.18); },
+  lap: () => { beep(880, 0.1); beep(1175, 0.15, 'square', 0.15, 0.1); },
+  final: () => { [880, 1046, 1318].forEach((f, i) => beep(f, 0.12, 'square', 0.15, i * 0.1)); },
+  finish: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => beep(f, 0.18, 'square', 0.15, i * 0.12)); },
+  ready: () => beep(440, 0.12, 'triangle', 0.2),
+  skid: () => { // 타이어 끼익 소리
+    if (!ac) return;
+    const len = Math.floor(ac.sampleRate * 0.35), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 3;
+    const g = ac.createGain(); g.gain.value = 0.35;
+    src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+  },
+};
+
+// ================== 차 연결 (블루투스) ==================
+$('connectBtn').onclick = async () => {
+  audio();
+  if (!navigator.bluetooth) { log('블루투스를 못 써요. 크롬으로 직접 열어주세요.'); alertMsg('크롬으로 직접 열어주세요'); return; }
+  try {
+    const device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'BBC micro:bit' }], optionalServices: [UART_SERVICE] });
+    device.addEventListener('gattserverdisconnected', () => { rxChar = null; setDot('dCar', false); log('차 연결 끊김'); });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(UART_SERVICE);
+    rxChar = await service.getCharacteristic(UART_RX);
+    // 차에서 오는 메시지 (나중에 결승선 센서가 "LAP" 을 보내면 자동으로 바퀴 +1)
+    try {
+      const tx = await service.getCharacteristic(UART_TX);
+      await tx.startNotifications();
+      let buf = '';
+      tx.addEventListener('characteristicvaluechanged', ev => {
+        buf += new TextDecoder().decode(ev.target.value);
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (line === 'LAP') addLap();
+        }
+      });
+    } catch (e) { /* 차 쪽에서 안 보내면 그냥 넘어감 */ }
+    setDot('dCar', true);
+    log('차 연결 성공');
+  } catch (e) { log('차 연결 실패: ' + e.message); }
+};
+
+async function send(text) {
+  if (!rxChar || busy) return;
+  busy = true;
+  try {
+    const data = new TextEncoder().encode(text + '\n');
+    if (rxChar.writeValueWithoutResponse) await rxChar.writeValueWithoutResponse(data); else await rxChar.writeValue(data);
+    lastSent = text;
+  } catch (e) { log('보내기 실패: ' + e.message); }
+  finally { busy = false; }
+}
+
+function setDot(id, on) { $(id).classList.toggle('on', on); if (id === 'dPad') $('dPad2').classList.toggle('on', on); }
+
+// ================== 카메라 ==================
+let camRetry = null;
+let camCors = true;      // 멈춤 감지용 (카메라가 허용 안 하면 자동으로 끔)
+let camLoaded = false;
+function startCam() {
+  const ip = $('camIp').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!ip) return;
+  try { localStorage.setItem('w1_camIp', ip); } catch (e) {}
+  const img = $('cam');
+  clearTimeout(camRetry);
+  camLoaded = false; camSame = 0; camSig = '';
+  img.onload = () => { camLoaded = true; img.style.display = 'block'; $('noCam').style.display = 'none'; setDot('dCam', true); log('카메라 연결됨'); };
+  img.onerror = () => {
+    if (camCors && !camLoaded) { camCors = false; log('멈춤 감지 없이 다시 연결'); camRetry = setTimeout(startCam, 300); return; }
+    img.style.display = 'none'; $('noCam').style.display = 'flex'; setDot('dCam', false);
+    log('카메라 연결 실패 → 3초 뒤 다시 시도 (와이파이, 주소, 다른 탭 확인)');
+    camRetry = setTimeout(startCam, 3000);
+  };
+  // 이전 연결을 먼저 끊어야 카메라가 새 연결을 받아줌 (한 번에 한 명만 볼 수 있음)
+  img.removeAttribute('src');
+  if (camCors) img.crossOrigin = 'anonymous'; else img.removeAttribute('crossorigin');
+  camRetry = setTimeout(() => { img.src = 'http://' + ip + ':81/stream?t=' + Date.now(); }, 300);
+}
+
+// 화면이 멈추면(같은 그림이 3초 계속) 자동으로 다시 연결
+let camSig = '', camSame = 0;
+const camCanvas = document.createElement('canvas'); camCanvas.width = 32; camCanvas.height = 24;
+const camCtx = camCanvas.getContext('2d', { willReadFrequently: true });
+setInterval(() => {
+  const img = $('cam');
+  if (!camCors || !camLoaded || img.style.display !== 'block' || !img.naturalWidth) return;
+  try {
+    camCtx.drawImage(img, 0, 0, 32, 24);
+    const d = camCtx.getImageData(0, 0, 32, 24).data;
+    let sig = 0; for (let i = 0; i < d.length; i += 4) sig = (sig * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000000007;
+    if (String(sig) === camSig) camSame++; else { camSame = 0; camSig = String(sig); }
+    if (camSame >= 3) { log('카메라 화면 멈춤 → 다시 연결'); startCam(); }
+  } catch (e) { camCors = false; }
+}, 1000);
+$('camBtn').onclick = () => { audio(); startCam(); };
+try { const s = localStorage.getItem('w1_camIp'); if (s) $('camIp').value = s; } catch (e) {}
+
+// ================== 화면 버튼 ==================
+function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+$('fullBtn').onclick = toggleFull;
+function layoutTop() {
+  const hidden = $('bar').classList.contains('hide');
+  const h = hidden ? 0 : $('bar').offsetHeight;
+  document.documentElement.style.setProperty('--top', (hidden ? 16 : h + 24) + 'px');
+  $('showBar').style.display = hidden ? 'block' : 'none';
+}
+function toggleBar() { $('bar').classList.toggle('hide'); layoutTop(); }
+$('hideBtn').onclick = toggleBar;
+$('showBar').onclick = toggleBar;
+window.addEventListener('resize', layoutTop);
+
+function alertMsg(t) { $('subText').textContent = t; setTimeout(() => { if ($('subText').textContent === t) $('subText').textContent = ''; }, 2500); }
+
+// ================== 레이스 진행 ==================
+// IDLE(연습) → COUNTDOWN → RACE → FINISH
+let state = 'IDLE', lapMax = 1, lap = 0, raceStart = 0, lapStart = 0, laps = [], finishTime = null;
+let lastLapAt = 0;
+const MIN_LAP_MS = 3000; // 같은 결승선을 두 번 세지 않게
+const NO_FINISH_MS = 20000; // 출발하고 20초 동안은 결승선 밟아도 무시
+const TIME_LIMIT_MS = 120000; // 2분 넘으면 GAME OVER
+
+// ===== 기록 저장 (이 노트북 크롬에 저장돼요) =====
+function getBoard(n) { try { return JSON.parse(localStorage.getItem('w1_board_' + n) || '[]'); } catch (e) { return []; } }
+function saveBoard(n, b) { try { localStorage.setItem('w1_board_' + n, JSON.stringify(b)); } catch (e) {} }
+function bestTime() { const b = getBoard(lapMax); return b.length ? b[0].time : null; }
+function today() { const d = new Date(); return (d.getMonth() + 1) + '/' + d.getDate(); }
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// 표 그리기 (meIndex = 내 기록 줄 강조)
+function boardHtml(list, meIndex, limit) {
+  if (!list.length) return '<tr><td style="text-align:center;color:var(--quiet)">아직 기록이 없어요</td></tr>';
+  const rows = [];
+  list.slice(0, limit).forEach((e, i) => {
+    const cls = (i === meIndex ? 'me ' : '') + (i < 3 ? 'top' + (i + 1) : '');
+    rows.push('<tr class="' + cls + '"><td class="r">' + (i + 1) + '</td><td>' + esc(e.name) + '</td><td class="t">' + fmt(e.time) + '</td><td class="d">' + esc(e.date || '') + '</td></tr>');
+  });
+  if (meIndex >= limit) {
+    const e = list[meIndex];
+    rows.push('<tr><td colspan="4" style="text-align:center;color:var(--quiet)">⋯</td></tr>');
+    rows.push('<tr class="me"><td class="r">' + (meIndex + 1) + '</td><td>' + esc(e.name) + '</td><td class="t">' + fmt(e.time) + '</td><td class="d">' + esc(e.date || '') + '</td></tr>');
+  }
+  return rows.join('');
+}
+
+let pendingSave = false;
+function saveName() {
+  if (!pendingSave) return;
+  pendingSave = false;
+  let name = $('nameIn').value.trim().slice(0, 10) || 'PLAYER';
+  const b = getBoard(lapMax);
+  const entry = { name, time: Math.round(finishTime), date: today() };
+  b.push(entry);
+  b.sort((p, q) => p.time - q.time);
+  const meIndex = b.indexOf(entry);
+  saveBoard(lapMax, b.slice(0, 200));
+  $('nameIn').blur();
+  $('nameBox').style.display = 'none';
+  $('rankLine').innerHTML = '<span class="yellow">' + esc(name) + '</span> · ' + (meIndex + 1) + '위 / ' + b.length + '명';
+  $('resBoard').innerHTML = boardHtml(b, meIndex, 10);
+  $('resHint').textContent = 'Enter = 다시 하기';
+  $('bestTop').textContent = fmt(bestTime());
+  sfx.lap();
+}
+
+// 랭킹 창
+// ===== 랭킹 창: 전체 기록 보기 + 이름 수정 + 하나씩 삭제 =====
+let editing = -1; // 지금 이름 고치는 줄
+function renderRank() {
+  const n = Number($('lapSel').value);
+  const list = getBoard(n);
+  $('rankLaps').textContent = n + '바퀴 · 총 ' + list.length + '명';
+  if (!list.length) { $('rankBoard').innerHTML = '<tr><td style="text-align:center;color:var(--quiet);padding:18px">아직 기록이 없어요</td></tr>'; return; }
+  $('rankBoard').innerHTML = list.map((e, i) => {
+    const cls = i < 3 ? 'top' + (i + 1) : '';
+    const name = i === editing
+      ? '<input class="editName" id="editIn" maxlength="10" value="' + esc(e.name) + '">'
+      : esc(e.name);
+    const btns = i === editing
+      ? '<button data-save="' + i + '">저장</button>'
+      : '<button data-edit="' + i + '">수정</button><button class="del" data-del="' + i + '">삭제</button>';
+    return '<tr class="' + cls + '"><td class="r">' + (i + 1) + '</td><td>' + name + '</td><td class="t">' + fmt(e.time) +
+      '</td><td class="d">' + esc(e.date || '') + '</td><td class="a">' + btns + '</td></tr>';
+  }).join('');
+  $('rankBoard').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editing = Number(b.dataset.edit); renderRank(); const inp = $('editIn'); inp.focus(); inp.select(); });
+  $('rankBoard').querySelectorAll('[data-save]').forEach(b => b.onclick = () => saveEdit());
+  $('rankBoard').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.del), list2 = getBoard(n);
+    askConfirm('기록을 삭제할까요?', (i + 1) + '위 · ' + list2[i].name + ' · ' + fmt(list2[i].time), '삭제', () => {
+      list2.splice(i, 1); saveBoard(n, list2); editing = -1; renderRank(); $('bestTop').textContent = fmt(bestTime());
+    });
+  });
+}
+function saveEdit() {
+  if (editing < 0) return;
+  const n = Number($('lapSel').value), list = getBoard(n);
+  const v = ($('editIn') ? $('editIn').value : '').trim().slice(0, 10);
+  if (v && list[editing]) { list[editing].name = v; saveBoard(n, list); }
+  editing = -1; renderRank();
+}
+function showRank(on) {
+  const open = on === undefined ? $('rank').style.display !== 'flex' : on;
+  editing = -1;
+  if (open) { showKeys(false); renderRank(); } // 버튼 설정 창은 닫기 (겹치지 않게)
+  $('rank').style.display = open ? 'flex' : 'none';
+}
+$('rankBtn').onclick = () => showRank();
+$('rankClose').onclick = () => showRank(false);
+$('clearBtn').onclick = () => {
+  askConfirm('모든 기록을 지울까요?', '지운 기록은 되돌릴 수 없어요.', '전체 삭제', () => {
+    for (const n of [1, 2, 3, 5]) saveBoard(n, []);
+    editing = -1; renderRank(); $('bestTop').textContent = fmt(bestTime());
+  });
+};
+
+// ===== 확인 창 (브라우저 기본 창 대신) =====
+let askCb = null;
+function askConfirm(title, msg, okLabel, cb) {
+  $('askTitle').textContent = title; $('askMsg').textContent = msg; $('askYes').textContent = okLabel;
+  askCb = cb; $('ask').classList.add('on');
+}
+function closeAsk(ok) {
+  $('ask').classList.remove('on');
+  const cb = askCb; askCb = null;
+  if (ok && cb) cb();
+}
+$('askYes').onclick = () => closeAsk(true);
+$('askNo').onclick = () => closeAsk(false);
+$('ask').onclick = e => { if (e.target.id === 'ask') closeAsk(false); };
+
+function big(text, cls, stay) {
+  const el = $('bigText');
+  el.className = ''; void el.offsetWidth;
+  el.textContent = text;
+  el.classList.add(stay ? 'stay' : 'pop');
+  if (cls) el.classList.add(cls);
+}
+function clearBig() { $('bigText').className = ''; $('bigText').textContent = ''; }
+
+function updateGuide() {
+  // 연습 주행·출발 카운트다운 때만 보이고, 달릴 땐 숨기기
+  $('guide').classList.toggle('hide', !(state === 'IDLE' || state === 'COUNTDOWN'));
+  const dl = binds.curveL ? bindLabel(binds.curveL) : '-', dr = binds.curveR ? bindLabel(binds.curveR) : '-';
+  $('gDrift').textContent = dl + ' / ' + dr;
+  $('gBoost').textContent = binds.boost ? bindLabel(binds.boost) : '-';
+}
+function setStateText() {
+  updateGuide();
+  // 레이스 중엔 로그·연결 상태 숨기기
+  const racing = state === 'COUNTDOWN' || state === 'RACE';
+  $('log').style.display = (showLog && !racing) ? 'block' : 'none';
+  $('statusHud').style.display = racing ? 'none' : '';
+}
+
+function resetRace() {
+  state = 'IDLE'; lap = 0; laps = []; finishTime = null;
+  lapMax = Number($('lapSel').value);
+  $('lapNow').textContent = 0; $('lapMax').textContent = lapMax;
+  $('timeNow').textContent = fmt(0);
+  $('bestTop').textContent = fmt(bestTime());
+  $('lapList').innerHTML = '';
+  $('result').style.display = 'none';
+  pendingSave = false; $('nameIn').blur();
+  clearBig(); $('subText').textContent = '';
+  setStateText();
+}
+
+function readyPressed() {
+  audio();
+  if ($('rank').style.display === 'flex') { showRank(false); return; }
+  if (state === 'IDLE') { if (!$('bar').classList.contains('hide')) toggleBar(); startCountdown(); } // 시작하면 메뉴 자동으로 숨기기
+  else if (state === 'FINISH') { if (pendingSave) saveName(); else resetRace(); }
+}
+$('readyBtn').onclick = readyPressed;
+
+function startCountdown() {
+  state = 'COUNTDOWN'; setStateText();
+  boost = 0; boosts = 0; boostUntil = 0; // 레이스 시작할 땐 부스터 0개부터
+  lapMax = Number($('lapSel').value); $('lapMax').textContent = lapMax;
+  $('result').style.display = 'none';
+  sfx.ready(); big('READY', 'yellow', true); $('subText').textContent = '';
+  const steps = [['3', 'red'], ['2', 'red'], ['1', 'red']];
+  steps.forEach(([t, c], i) => setTimeout(() => { if (state !== 'COUNTDOWN') return; big(t, c); sfx.count(); }, 1000 + i * 1000));
+  setTimeout(() => {
+    if (state !== 'COUNTDOWN') return;
+    big('GO!', 'green'); sfx.go();
+    state = 'RACE'; setStateText();
+    raceStart = performance.now(); lapStart = raceStart; lastLapAt = raceStart;
+    lap = 1; $('lapNow').textContent = lap;
+  }, 4000);
+}
+
+function addLap(manual) {
+  if (state !== 'RACE') return;
+  const now = performance.now();
+  if (!manual) {   // L 키는 언제든 바로 인정
+    if (now - raceStart < NO_FINISH_MS) { log('출발 20초 안이라 결승선 무시'); return; }
+    if (now - lastLapAt < MIN_LAP_MS) return;
+  }
+  lastLapAt = now;
+  laps.push(now - lapStart); lapStart = now;
+  renderLaps();
+  if (laps.length >= lapMax) { finishRace(now); return; }
+  lap = laps.length + 1; $('lapNow').textContent = lap;
+  if (lap === lapMax) { big('FINAL LAP', 'yellow'); sfx.final(); }
+  else { big('LAP ' + lap, ''); sfx.lap(); }
+}
+
+function renderLaps() {
+  $('lapList').innerHTML = laps.map((t, i) => 'LAP ' + (i + 1) + '  ' + fmt(t)).join('<br>');
+}
+
+function finishRace(now) {
+  state = 'FINISH'; setStateText();
+  finishTime = now - raceStart;
+  $('timeNow').textContent = fmt(finishTime);
+  sfx.finish(); big('FINISH', 'yellow');
+  const board = getBoard(lapMax);
+  const best = board.length ? board[0].time : null;
+  const isNew = best == null || finishTime < best;
+  const rankNow = board.filter(e => e.time < finishTime).length + 1;
+  pendingSave = true;
+  setTimeout(() => {
+    $('resTitle').textContent = 'FINISH'; $('resTitle').style.color = '';
+    $('resTime').textContent = fmt(finishTime); $('resTime').style.color = '';
+    $('resBest').style.display = ''; $('resLaps').style.display = '';
+    $('resNew').style.display = isNew ? 'block' : 'none';
+    $('rankLine').innerHTML = '예상 순위 <span class="yellow">' + rankNow + '위</span> / ' + (board.length + 1) + '명';
+    $('resBest').textContent = 'BEST ' + fmt(isNew ? finishTime : best) + '  ·  ' + lapMax + '바퀴';
+    $('resLaps').innerHTML = laps.map((t, i) => 'LAP ' + (i + 1) + '  ' + fmt(t)).join('<br>');
+    $('resBoardTitle').textContent = '역대 기록 TOP 10 · ' + lapMax + '바퀴';
+    $('resBoard').innerHTML = boardHtml(board, -1, 10);
+    $('resHint').textContent = '이름 저장 후 Enter';
+    $('nameIn').value = '';
+    $('nameBox').style.display = 'block';
+    $('result').style.display = 'flex';
+    setTimeout(() => $('nameIn').focus(), 50);
+  }, 1200);
+}
+
+function gameOver() {
+  state = 'FINISH'; setStateText();
+  finishTime = null; pendingSave = false;
+  $('timeNow').textContent = fmt(TIME_LIMIT_MS);
+  sfx.finish(); big('GAME OVER', 'red');
+  setTimeout(() => {
+    $('resTitle').textContent = 'GAME OVER'; $('resTitle').style.color = 'var(--accent)';
+    $('resTime').textContent = '시간 초과'; $('resTime').style.color = 'var(--accent)';
+    $('resNew').style.display = 'none';
+    $('rankLine').textContent = '2분 안에 결승선에 도착하지 못했어요';
+    $('resBest').style.display = 'none'; $('resLaps').style.display = 'none';
+    $('nameBox').style.display = 'none';
+    $('resBoardTitle').textContent = '역대 기록 TOP 10';
+    $('resBoard').innerHTML = boardHtml(getBoard(lapMax), -1, 10);
+    $('resHint').textContent = 'Enter = 다시 하기';
+    $('result').style.display = 'flex';
+  }, 1200);
+}
+
+// ================== 조이스틱 + 키보드 ==================
+let padBlocked = false;
+function readPad() {
+  if (padBlocked) return null;
+  try { for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) if (p) return p; }
+  catch (e) { padBlocked = true; $('padStatus').textContent = '미리보기에선 안 돼요 → 크롬으로 직접 열기'; }
+  return null;
+}
+window.addEventListener('gamepadconnected', () => { $('padStatus').textContent = '조이스틱 연결됨'; setDot('dPad', true); });
+window.addEventListener('gamepaddisconnected', () => { $('padStatus').textContent = '조이스틱 끊김'; setDot('dPad', false); });
+
+const keys = {};
+const MOVE = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'];
+let stopped = false;
+
+// ===== 버튼 설정 (조이스틱 버튼 → 기능) =====
+const ACTIONS = [
+  ['boost', '부스터', '모아둔 부스터 1개 사용 (2초 동안 최고 속도)'],
+  ['curveL', '왼쪽 드리프트', '누르면 앞으로 가면서 왼쪽으로 확 꺾임 (부스터 충전)'],
+  ['curveR', '오른쪽 드리프트', '누르면 앞으로 가면서 오른쪽으로 확 꺾임 (부스터 충전)'],
+  ['slow', '천천히', '누르고 있는 동안 느리게 (세밀한 조종)'],
+  ['ready', '레이스 준비', '준비 / 이름 저장 / 다시 하기'],
+];
+const DEFAULT_BINDS = {
+  boost: { type: 'key', code: 'ShiftLeft', label: 'Shift' },
+  curveL: { type: 'key', code: 'ControlLeft', label: 'Control' }, // 1번
+  curveR: { type: 'key', code: 'KeyD', label: 'D' },             // 5번
+  slow: { type: 'key', code: 'KeyX', label: 'X' },
+  ready: { type: 'key', code: 'Space', label: 'Space' },
+};
+let binds = JSON.parse(JSON.stringify(DEFAULT_BINDS));
+try {
+  const b = JSON.parse(localStorage.getItem('w1_binds') || 'null');
+  if (b) {
+    // 카트 모드 때 쓰던 드리프트 버튼 하나 설정은 지우기 (쉬움 모드는 왼쪽·오른쪽 따로)
+    delete b.drift;
+    if (!b.ready) b.ready = DEFAULT_BINDS.ready; // 레이스 준비는 스페이스로
+    binds = Object.assign(binds, b);
+  }
+} catch (e) {}
+function saveBinds() { try { localStorage.setItem('w1_binds', JSON.stringify(binds)); } catch (e) {} }
+
+const codesDown = new Set();
+let learning = null;     // 지금 지정 중인 기능
+let padPrev = [];        // 게임패드 버튼 이전 상태
+
+// 오락실 조이스틱 버튼 번호 (조이스틱이 보내는 키 → 버튼에 적힌 숫자)
+const BUTTON_NUM = { KeyD: 5, ShiftLeft: 6, ShiftRight: 6, ControlLeft: 1, ControlRight: 1 };
+function bindLabel(b) {
+  if (!b) return '없음';
+  if (b.type === 'pad') return '게임패드 ' + (b.index + 1) + '번';
+  return BUTTON_NUM[b.code] ? BUTTON_NUM[b.code] + '번' : b.label;
+}
+function renderKeys() {
+  $('keyRows').innerHTML = ACTIONS.map(([id, name, desc]) =>
+    '<div class="krow' + (learning === id ? ' wait' : '') + '"><div><div class="n">' + name + '</div><div class="d">' + desc + '</div></div>' +
+    '<div class="b">' + (learning === id ? '버튼을 누르세요…' : esc(bindLabel(binds[id]))) + '</div>' +
+    '<div style="display:flex;gap:6px"><button data-act="' + id + '">지정</button><button data-clear="' + id + '">없음</button></div></div>').join('');
+  $('keyRows').querySelectorAll('button[data-act]').forEach(b => b.onclick = () => { learning = b.dataset.act; renderKeys(); });
+  // [없음]: 이 기능에 버튼을 안 쓰기
+  $('keyRows').querySelectorAll('button[data-clear]').forEach(b => b.onclick = () => {
+    binds[b.dataset.clear] = null; learning = null; saveBinds(); renderKeys(); updateGuide();
+  });
+}
+function showKeys(on) {
+  const open = on === undefined ? $('keysWin').style.display !== 'flex' : on;
+  learning = null;
+  if (open) { if ($('rank').style.display === 'flex') showRank(false); renderKeys(); } // 랭킹 창은 닫기 (겹치지 않게)
+  $('keysWin').style.display = open ? 'flex' : 'none';
+}
+function setBind(b) {
+  // 같은 버튼이 다른 기능에 이미 있으면 그쪽은 비우기
+  for (const [id] of ACTIONS) {
+    const o = binds[id];
+    if (o && o.type === b.type && (b.type === 'key' ? o.code === b.code : o.index === b.index)) binds[id] = null;
+  }
+  binds[learning] = b; learning = null; saveBinds(); renderKeys(); updateGuide(); sfx.lap();
+}
+$('keysBtn').onclick = () => showKeys();
+$('keysClose').onclick = () => showKeys(false);
+$('keysReset').onclick = () => { binds = JSON.parse(JSON.stringify(DEFAULT_BINDS)); saveBinds(); renderKeys(); updateGuide(); };
+
+function actionOfCode(code) { for (const [id] of ACTIONS) { const b = binds[id]; if (b && b.type === 'key' && b.code === code) return id; } return null; }
+function held(id, pad) {
+  const b = binds[id];
+  if (!b) return false;
+  if (b.type === 'key') return codesDown.has(b.code);
+  return !!(pad && pad.buttons[b.index] && pad.buttons[b.index].pressed);
+}
+
+window.addEventListener('keydown', e => {
+  // 버튼 지정 중이면 누른 키를 그 기능에 넣기
+  if (learning) {
+    e.preventDefault();
+    if (e.key === 'Escape') { learning = null; renderKeys(); return; }
+    setBind({ type: 'key', code: e.code, label: e.key === ' ' ? 'Space' : (e.key.length === 1 ? e.key.toUpperCase() : e.key) });
+    return;
+  }
+  // 확인 창: Enter = 확인, Esc = 취소
+  if ($('ask').classList.contains('on')) {
+    e.preventDefault();
+    if (e.key === 'Enter') closeAsk(true);
+    if (e.key === 'Escape') closeAsk(false);
+    return;
+  }
+  if ($('keysWin').style.display === 'flex') { if (e.key === 'Escape' || e.key.toLowerCase() === 'k') showKeys(false); return; }
+  // 랭킹에서 이름 고치는 중: Enter = 저장, Esc = 취소, 나머지는 글자 입력
+  if (e.target && e.target.id === 'editIn') {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveEdit(); }
+    if (e.key === 'Escape') { e.preventDefault(); editing = -1; renderRank(); }
+    return;
+  }
+  // 랭킹 창이 열려 있으면 게임 키는 안 먹게
+  if ($('rank').style.display === 'flex') { if (e.key === 'Escape') showRank(false); return; }
+  // 이름 입력 중엔 글자 입력만 (한글 입력 중 Enter는 무시)
+  if (e.target && e.target.id === 'nameIn') {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveName(); }
+    if (e.key === 'Escape') { e.preventDefault(); $('nameIn').value = ''; saveName(); }
+    return;
+  }
+  codesDown.add(e.code);
+  const act = actionOfCode(e.code);
+  if (act) {
+    e.preventDefault();
+    if (act === 'ready' && !e.repeat) readyPressed();
+    if (act === 'boost' && !e.repeat) boostTap = true; // 짧게 톡 눌러도 놓치지 않게
+    return; // 버튼으로 지정된 키는 다른 단축키로 안 씀
+  }
+  const k = e.key.toLowerCase();
+  if (MOVE.includes(k)) {
+    keys[k] = true; e.preventDefault();
+    if (!readPad()) { $('padStatus').textContent = '방향키로 조종 중'; setDot('dPad', true); }
+  }
+  if (e.repeat) return;
+  if (k === 'enter') { e.preventDefault(); readyPressed(); }
+  if (k === 'p') { e.preventDefault(); stopped = !stopped; alertMsg(stopped ? '⛔ 정지 (P로 해제)' : '다시 출발'); }
+  if (k === 'l') addLap(true);
+  if (k === 'f') toggleFull();
+  if (k === 'h') toggleBar();
+  if (k === 'r') showRank();
+  if (k === 'k') showKeys();
+  if (k === 'escape') { if ($('rank').style.display === 'flex') showRank(false); else if (state !== 'IDLE') resetRace(); }
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; codesDown.delete(e.code); });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; codesDown.clear(); });
+
+function keyAxes() {
+  let x = 0, y = 0;
+  if (keys['arrowup'] || keys['w']) y -= 1;
+  if (keys['arrowdown'] || keys['s']) y += 1;
+  if (keys['arrowleft'] || keys['a']) x -= 1;
+  if (keys['arrowright'] || keys['d']) x += 1;
+  return { x, y };
+}
+// 가운데 흔들림은 무시하고, 나머지 구간을 0~1로 다시 늘리기
+const dead = v => { const a = Math.abs(v); if (a < DEAD) return 0; return Math.sign(v) * (a - DEAD) / (1 - DEAD); };
+// 곡선 적용: 살짝 밀면 아주 천천히, 끝까지 밀면 최고 속도
+const curve = v => Math.sign(v) * Math.pow(Math.abs(v), CURVE);
+// 0이 아니면 최소 힘부터 시작하게
+const lift = v => v === 0 ? 0 : Math.sign(v) * (MIN_MOVE + (1 - MIN_MOVE) * Math.abs(v));
+let keyPower = 0; // 방향키를 누르고 있는 시간에 따라 0 → 1
+let boostTap = false;
+let boostMsgTimer = null;
+function boostNotice(t, bad) {
+  const m = $('boostMsg'); m.textContent = t; m.style.color = bad ? '#ff8a8a' : '#ffd400';
+  if (bad) { $('boostHud').classList.remove('empty'); void $('boostHud').offsetWidth; $('boostHud').classList.add('empty'); }
+  clearTimeout(boostMsgTimer); boostMsgTimer = setTimeout(() => { m.textContent = ''; $('boostHud').classList.remove('empty'); }, 1500);
+}
+let boost = 0, boosts = 0, boostUntil = 0, prevBoostHeld = false, wasBoosting = false; // 게이지 0~1, 모은 부스터 수
+let curveDir = 0; // 드리프트 버튼 방향 (-1 왼쪽, 1 오른쪽)
+let wasDrifting = false;
+let lastLR = [0, 0];
+const clamp = v => Math.max(-100, Math.min(100, Math.round(v)));
+
+// ================== 반복: 입력 → 차, 화면 갱신 ==================
+let tick = 0, prevA = false;
+setInterval(() => {
+  const pad = readPad();
+  let x = 0, y = 0;
+  if (pad) {
+    x = dead(pad.axes[0] || 0); y = dead(pad.axes[1] || 0);
+    const b = i => pad.buttons[i] && pad.buttons[i].pressed;
+    if (b(12)) y = -1; if (b(13)) y = 1; if (b(14)) x = -1; if (b(15)) x = 1;
+    // 버튼 지정 중이면 새로 눌린 게임패드 버튼을 기능에 넣기
+    if (learning) {
+      pad.buttons.forEach((btn, i) => { if (btn.pressed && !padPrev[i] && learning) setBind({ type: 'pad', index: i }); });
+    }
+    const rb = binds.ready;
+    const a = rb ? held('ready', pad) : (b(0) || b(9)); // 지정 안 했으면 A 버튼 또는 START
+    if (a && !prevA && !learning) readyPressed();
+    prevA = a;
+    padPrev = pad.buttons.map(btn => btn.pressed);
+  }
+  let fwd = -curve(y), turn = curve(x) * TURN_GAIN;
+
+  // 방향키(디지털) 입력: 누르고 있을수록 서서히 빨라짐
+  const ka = keyAxes();
+  const boostHeld = held('boost', pad), slowHeld = held('slow', pad);
+  const cdir = (held('curveR', pad) ? 1 : 0) - (held('curveL', pad) ? 1 : 0);
+  const digital = ka.x || ka.y || cdir;
+
+  if (digital) {
+    keyPower = Math.min(1, keyPower + (SEND_MS / 1000) / KEY_RAMP);
+    if (performance.now() < boostUntil) keyPower = 1; // 부스터 중엔 바로 최고 속도
+    if (ka.x || ka.y) {
+      if (ka.y && ka.x) {
+        // 대각선(↗↖↘↙): 바깥 바퀴 100%, 안쪽 바퀴 DIAG_INNER → 확실한 커브
+        fwd = -ka.y * keyPower * (1 + DIAG_INNER) / 2;
+        turn = ka.x * keyPower * (1 - DIAG_INNER) / 2 * (ka.y > 0 ? -1 : 1);
+      } else if (ka.y) {
+        fwd = -ka.y * keyPower; turn = 0;           // 앞·뒤
+      } else {
+        fwd = 0; turn = ka.x * PIVOT;               // 옆만 밀면 제자리에서 천천히 돌기
+      }
+    }
+  } else {
+    keyPower = 0;
+  }
+  // 드리프트 (쉬움 모드): 왼쪽·오른쪽 드리프트 버튼만 눌러도 앞으로 가면서 그쪽으로 확 꺾기
+  if (cdir) {
+    if (!ka.y && Math.abs(fwd) < 0.01) fwd = keyPower; // 레버 안 밀어도 앞으로
+    curveDir = cdir;
+  }
+
+  // 왼쪽/오른쪽 바퀴 계산 (한쪽이 1을 넘으면 비율 유지하면서 줄이기)
+  let l = fwd + turn, r = fwd - turn;
+  const big = Math.max(1, Math.abs(l), Math.abs(r));
+  l /= big; r /= big;
+  const driftDir = curveDir; curveDir = 0;
+
+  // ===== 부스터 (카트 방식) =====
+  const dt = SEND_MS / 1000, nowT = performance.now();
+  const moving = Math.abs(l) > 0.01 || Math.abs(r) > 0.01;
+  const canPlay = state !== 'COUNTDOWN' && state !== 'FINISH' && !stopped;
+  // 부스터 버튼을 "누르는 순간" 하나 사용
+  const boostPress = boostTap || (boostHeld && !prevBoostHeld);
+  boostTap = false;
+  if (boostPress && canPlay) {
+    if (boosts > 0 && nowT >= boostUntil) {
+      boosts--; boostUntil = nowT + BOOST_TIME * 1000;
+      boost = 0; // 쓴 부스터는 사라지고 게이지도 처음부터 (바로 다시 차지 않게)
+    }
+    else if (boosts === 0) boostNotice('부스터 없음 · 드리프트로 채우기', true);
+  }
+  prevBoostHeld = boostHeld;
+  const boosting = canPlay && nowT < boostUntil;
+  // 게이지 채우기: 드리프트하면 많이, 그냥 달리면 조금 (부스터 쓰는 중엔 안 참)
+  const driftingNow = driftDir !== 0 && canPlay && moving;
+  if (!boosting && moving && canPlay && boosts < MAX_BOOSTS) {
+    boost += (driftingNow ? FILL_DRIFT : FILL_NORMAL) * dt;
+    if (boost >= 1) {
+      boost = 0; boosts++; sfx.final();
+      const sl = $('slot' + (boosts - 1)); sl.classList.remove('new'); void sl.offsetWidth; sl.classList.add('new');
+      boostNotice('부스터 획득!', false);
+    }
+  }
+  if (boosts >= MAX_BOOSTS) boost = Math.min(boost, 1);
+  if (boosting && !wasBoosting) sfx.go();
+  wasBoosting = boosting;
+  $('boostFill').style.width = Math.round(boost * 100) + '%';
+  $('boostHud').classList.toggle('drift', driftingNow && !boosting);
+  for (let i = 0; i < MAX_BOOSTS; i++) $('slot' + i).classList.toggle('full', i < boosts);
+  $('boostHud').classList.toggle('on', boosting);
+  $('boostText').classList.toggle('on', boosting);
+  $('stage').classList.toggle('boosting', boosting);
+  $('speedArc').setAttribute('stroke', boosting ? '#ffd400' : '#ff3b30');
+
+  const cap = slowHeld ? SLOW_CAP : boosting ? 1 : NORMAL_CAP;
+  // 부스터 중엔 최고 속도 막대와 상관없이 무조건 100%
+  const max = boosting ? 100 : Number($('maxSpeed').value) * cap;
+  let L = lift(l) * max, R = lift(r) * max;
+
+  // ===== 드리프트: 바깥 바퀴는 세게, 안쪽 바퀴는 멈추거나 살짝 뒤로 → 휙 돌기 =====
+  // 직진 중 드리프트 버튼: 속도만 줄이기 (게이지는 안 참)
+
+  const drifting = driftDir !== 0 && !stopped && state !== 'COUNTDOWN';
+  if (drifting) {
+    const sgn = fwd < 0 ? -1 : 1;
+    const full = Number($('maxSpeed').value);
+    const outer = sgn * max * DRIFT_SPEED; // 드리프트하면 속도 깎임
+    if (driftDir > 0) { L = outer; R = outer * DRIFT_INNER; }
+    else { R = outer; L = outer * DRIFT_INNER; }
+  }
+  if (drifting && !wasDrifting) sfx.skid();
+  wasDrifting = drifting;
+  $('driftText').classList.toggle('on', drifting);
+  $('driftText').textContent = driftDir < 0 ? '◀ DRIFT' : 'DRIFT ▶';
+
+  // 카운트다운 중엔 부정출발 방지: 무조건 정지
+  if (stopped || state === 'COUNTDOWN') { L = 0; R = 0; }
+  L = clamp(L); R = clamp(R);
+  lastLR = [L, R];
+
+  // 속도계
+  const sp = Math.min(100, Math.max(Math.abs(L), Math.abs(R)));
+  $('speedVal').textContent = sp;
+  $('speedArc').setAttribute('stroke-dasharray', sp + ' 100');
+  $('speedArc').style.opacity = sp > 0 ? 1 : 0;
+
+  // 타이머
+  if (state === 'RACE') {
+    const el = performance.now() - raceStart;
+    if (el >= TIME_LIMIT_MS) gameOver();
+    else {
+      $('timeNow').textContent = fmt(el);
+      $('timeNow').style.color = el >= TIME_LIMIT_MS - 10000 ? 'var(--accent)' : '';
+    }
+  } else $('timeNow').style.color = '';
+
+  const msg = L + ',' + R;
+  tick++;
+  if (msg !== lastSent || tick % 10 === 0) send(msg);
+}, SEND_MS);
+
+resetRace();
+layoutTop();
+log('준비 완료');
+
+// ===== 카메라 화면 뒤집기 (카메라를 거꾸로 달았을 때) =====
+const FLIPS = [['기본','none'],['180° 회전','rotate(180deg)'],['좌우 반전','scaleX(-1)'],['상하 반전','scaleY(-1)']];
+let flipIdx = 0;
+try { flipIdx = Number(localStorage.getItem('w1_camFlip')) || 0; } catch (e) {}
+function applyFlip() {
+  flipIdx = ((flipIdx % FLIPS.length) + FLIPS.length) % FLIPS.length;
+  $('cam').style.setProperty('--flip', FLIPS[flipIdx][1]);
+  $('flipBtn').textContent = '화면: ' + FLIPS[flipIdx][0];
+  try { localStorage.setItem('w1_camFlip', flipIdx); } catch (e) {}
+}
+$('flipBtn').onclick = () => { flipIdx++; applyFlip(); };
+applyFlip();
+</script>
+</body>
+</html>
